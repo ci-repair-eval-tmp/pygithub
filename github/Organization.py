@@ -153,7 +153,9 @@ if TYPE_CHECKING:
     from github.PublicKey import PublicKey
     from github.Repository import Repository
     from github.SelfHostedActionsRunner import SelfHostedActionsRunner
-    from github.SelfHostedActionsRunnerApplication import SelfHostedActionsRunnerApplication
+    from github.SelfHostedActionsRunnerApplication import (
+        SelfHostedActionsRunnerApplication,
+    )
     from github.SelfHostedActionsRunnerJitConfig import SelfHostedActionsRunnerJitConfig
     from github.SelfHostedActionsRunnerToken import SelfHostedActionsRunnerToken
     from github.Team import Team
@@ -317,7 +319,9 @@ class Organization(CompletableGithubObject):
 
     @property
     def dependabot_security_updates_enabled_for_new_repositories(self) -> bool:
-        self._completeIfNotSet(self._dependabot_security_updates_enabled_for_new_repositories)
+        self._completeIfNotSet(
+            self._dependabot_security_updates_enabled_for_new_repositories
+        )
         return self._dependabot_security_updates_enabled_for_new_repositories.value
 
     @property
@@ -723,7 +727,9 @@ class Organization(CompletableGithubObject):
             input=post_parameters,
             headers={"Accept": "application/vnd.github.v3+json"},
         )
-        return github.Repository.Repository(self._requester, headers, data, completed=True)
+        return github.Repository.Repository(
+            self._requester, headers, data, completed=True
+        )
 
     def create_hook(
         self,
@@ -898,7 +904,8 @@ class Organization(CompletableGithubObject):
 
         if visibility == "selected":
             assert isinstance(selected_repositories, list) and all(
-                isinstance(element, github.Repository.Repository) for element in selected_repositories
+                isinstance(element, github.Repository.Repository)
+                for element in selected_repositories
             ), selected_repositories
         else:
             assert selected_repositories is NotSet
@@ -920,7 +927,9 @@ class Organization(CompletableGithubObject):
                 put_parameters["selected_repository_ids"] = [str(element.id) for element in selected_repositories]
 
         self._requester.requestJsonAndCheck(
-            "PUT", f"{self.url}/{secret_type}/secrets/{urllib.parse.quote(secret_name)}", input=put_parameters
+            "PUT",
+            f"{self.url}/{secret_type}/secrets/{urllib.parse.quote(secret_name)}",
+            input=put_parameters,
         )
 
         return github.OrganizationSecret.OrganizationSecret(
@@ -1010,8 +1019,12 @@ class Organization(CompletableGithubObject):
             }
         )
         if is_defined(repo_names):
-            post_parameters["repo_names"] = [element._identity for element in repo_names]
-        headers, data = self._requester.requestJsonAndCheck("POST", f"{self.url}/teams", input=post_parameters)
+            post_parameters["repo_names"] = [
+                element._identity for element in repo_names
+            ]
+        headers, data = self._requester.requestJsonAndCheck(
+            "POST", f"{self.url}/teams", input=post_parameters
+        )
         return github.Team.Team(self._requester, headers, data, completed=True)
 
     def create_variable(
@@ -1019,7 +1032,9 @@ class Organization(CompletableGithubObject):
         variable_name: str,
         value: str,
         visibility: str = "all",
-        selected_repositories: github.GithubObject.Opt[list[github.Repository.Repository]] = NotSet,
+        selected_repositories: github.GithubObject.Opt[
+            list[github.Repository.Repository]
+        ] = NotSet,
     ) -> github.OrganizationVariable.OrganizationVariable:
         """
         :calls: `POST /orgs/{org}/actions/variables/ <https://docs.github.com/en/rest/actions/variables#create-an-organization-variable>`_
@@ -1045,9 +1060,13 @@ class Organization(CompletableGithubObject):
             "visibility": visibility,
         }
         if is_defined(selected_repositories):
-            post_parameters["selected_repository_ids"] = [element.id for element in selected_repositories]
+            post_parameters["selected_repository_ids"] = [
+                element.id for element in selected_repositories
+            ]
 
-        self._requester.requestJsonAndCheck("POST", f"{self.url}/actions/variables", input=post_parameters)
+        self._requester.requestJsonAndCheck(
+            "POST", f"{self.url}/actions/variables", input=post_parameters
+        )
 
         return github.OrganizationVariable.OrganizationVariable(
             requester=self._requester,
@@ -1085,7 +1104,9 @@ class Organization(CompletableGithubObject):
         return github.OrganizationVariable.OrganizationVariable(
             requester=self._requester,
             headers={},
-            attributes={"url": f"{self.url}/actions/variables/{urllib.parse.quote(variable_name)}"},
+            attributes={
+                "url": f"{self.url}/actions/variables/{urllib.parse.quote(variable_name)}",
+            },
             completed=False,
         )
 
@@ -1096,7 +1117,9 @@ class Organization(CompletableGithubObject):
         :rtype: None`
         """
         assert isinstance(id, int), id
-        headers, data = self._requester.requestJsonAndCheck("DELETE", f"{self.url}/hooks/{id}")
+        headers, data = self._requester.requestJsonAndCheck(
+            "DELETE", f"{self.url}/hooks/{id}"
+        )
 
     def edit(
         self,
@@ -1130,7 +1153,9 @@ class Organization(CompletableGithubObject):
             }
         )
 
-        headers, data = self._requester.requestJsonAndCheck("PATCH", self.url, input=post_parameters)
+        headers, data = self._requester.requestJsonAndCheck(
+            "PATCH", self.url, input=post_parameters
+        )
         self._useAttributes(data)
 
     def edit_hook(
@@ -1153,7 +1178,9 @@ class Organization(CompletableGithubObject):
             {"name": name, "config": config, "events": events, "active": active}
         )
 
-        headers, data = self._requester.requestJsonAndCheck("PATCH", f"{self.url}/hooks/{id}", input=post_parameters)
+        headers, data = self._requester.requestJsonAndCheck(
+            "PATCH", f"{self.url}/hooks/{id}", input=post_parameters
+        )
         return github.Hook.Hook(self._requester, headers, data, completed=True)
 
     def get_events(self) -> PaginatedList[Event]:
@@ -1168,16 +1195,22 @@ class Organization(CompletableGithubObject):
         :calls: `GET /orgs/{owner}/hooks/{id} <https://docs.github.com/en/rest/reference/orgs#webhooks>`_
         """
         assert isinstance(id, int), id
-        headers, data = self._requester.requestJsonAndCheck("GET", f"{self.url}/hooks/{id}")
+        headers, data = self._requester.requestJsonAndCheck(
+            "GET", f"{self.url}/hooks/{id}"
+        )
         return github.Hook.Hook(self._requester, headers, data, completed=True)
 
     def get_hooks(self) -> PaginatedList[Hook]:
         """
         :calls: `GET /orgs/{owner}/hooks <https://docs.github.com/en/rest/reference/orgs#webhooks>`_
         """
-        return PaginatedList(github.Hook.Hook, self._requester, f"{self.url}/hooks", None)
+        return PaginatedList(
+            github.Hook.Hook, self._requester, f"{self.url}/hooks", None
+        )
 
-    def get_hook_delivery(self, hook_id: int, delivery_id: int) -> github.HookDelivery.HookDelivery:
+    def get_hook_delivery(
+        self, hook_id: int, delivery_id: int
+    ) -> github.HookDelivery.HookDelivery:
         """
         :calls: `GET /orgs/{owner}/hooks/{hook_id}/deliveries/{delivery_id} <https://docs.github.com/en/rest/reference/orgs#get-a-webhook-delivery-for-an-organization-webhook>`_
         :param hook_id: integer
@@ -1191,7 +1224,9 @@ class Organization(CompletableGithubObject):
         )
         return github.HookDelivery.HookDelivery(self._requester, headers, data)
 
-    def get_hook_deliveries(self, hook_id: int) -> PaginatedList[github.HookDelivery.HookDeliverySummary]:
+    def get_hook_deliveries(
+        self, hook_id: int
+    ) -> PaginatedList[github.HookDelivery.HookDeliverySummary]:
         """
         :calls: `GET /orgs/{owner}/hooks/{hook_id}/deliveries <https://docs.github.com/en/rest/reference/orgs#list-deliveries-for-an-organization-webhook>`_
         :param hook_id: integer
@@ -1238,7 +1273,9 @@ class Organization(CompletableGithubObject):
             url_parameters["labels"] = ",".join(label.name for label in labels)
         if is_defined(since):
             url_parameters["since"] = since.strftime("%Y-%m-%dT%H:%M:%SZ")
-        return PaginatedList(github.Issue.Issue, self._requester, f"{self.url}/issues", url_parameters)
+        return PaginatedList(
+            github.Issue.Issue, self._requester, f"{self.url}/issues", url_parameters
+        )
 
     def get_members(
         self,
@@ -1287,7 +1324,9 @@ class Organization(CompletableGithubObject):
             None,
         )
 
-    def get_outside_collaborators(self, filter_: Opt[str] = NotSet) -> PaginatedList[NamedUser]:
+    def get_outside_collaborators(
+        self, filter_: Opt[str] = NotSet
+    ) -> PaginatedList[NamedUser]:
         """
         :calls: `GET /orgs/{org}/outside_collaborators <https://docs.github.com/en/rest/reference/orgs#outside-collaborators>`_
         """
@@ -1309,7 +1348,8 @@ class Organization(CompletableGithubObject):
         """
         assert isinstance(collaborator, github.NamedUser.NamedUser), collaborator
         headers, data = self._requester.requestJsonAndCheck(
-            "DELETE", f"{self.url}/outside_collaborators/{collaborator._identity}"
+            "DELETE",
+            f"{self.url}/outside_collaborators/{collaborator._identity}",
         )
 
     def convert_to_outside_collaborator(self, member: NamedUser) -> None:
@@ -1320,7 +1360,8 @@ class Organization(CompletableGithubObject):
         """
         assert isinstance(member, github.NamedUser.NamedUser), member
         headers, data = self._requester.requestJsonAndCheck(
-            "PUT", f"{self.url}/outside_collaborators/{member._identity}"
+            "PUT",
+            f"{self.url}/outside_collaborators/{member._identity}",
         )
 
     def get_public_key(self, secret_type: str = "actions") -> PublicKey:
@@ -1329,7 +1370,9 @@ class Organization(CompletableGithubObject):
         :param secret_type: string options actions or dependabot
         :rtype: :class:`github.PublicKey.PublicKey`
         """
-        headers, data = self._requester.requestJsonAndCheck("GET", f"{self.url}/{secret_type}/secrets/public-key")
+        headers, data = self._requester.requestJsonAndCheck(
+            "GET", f"{self.url}/{secret_type}/secrets/public-key"
+        )
         return github.PublicKey.PublicKey(self._requester, headers, data, completed=True)
 
     def get_copilot(self) -> Copilot:
@@ -1351,7 +1394,9 @@ class Organization(CompletableGithubObject):
             f"/repos/{self.login}/{name}",
             headers={"Accept": Consts.repoVisibilityPreview},
         )
-        return github.Repository.Repository(self._requester, headers, data, completed=True)
+        return github.Repository.Repository(
+            self._requester, headers, data, completed=True
+        )
 
     def get_repos(
         self,
@@ -1369,7 +1414,9 @@ class Organization(CompletableGithubObject):
         assert is_optional(sort, str), sort
         assert is_optional(direction, str), direction
 
-        url_parameters = NotSet.remove_unset_items({"type": type, "sort": sort, "direction": direction})
+        url_parameters = NotSet.remove_unset_items(
+            {"type": type, "sort": sort, "direction": direction}
+        )
 
         return PaginatedList(
             github.Repository.Repository,
@@ -1393,14 +1440,18 @@ class Organization(CompletableGithubObject):
         """
         assert isinstance(slug, str), slug
         slug = urllib.parse.quote(slug)
-        headers, data = self._requester.requestJsonAndCheck("GET", f"{self.url}/teams/{slug}")
+        headers, data = self._requester.requestJsonAndCheck(
+            "GET", f"{self.url}/teams/{slug}"
+        )
         return github.Team.Team(self._requester, headers, data, completed=True)
 
     def get_teams(self) -> PaginatedList[Team]:
         """
         :calls: `GET /orgs/{org}/teams <https://docs.github.com/en/rest/reference/teams#list-teams>`_
         """
-        return PaginatedList(github.Team.Team, self._requester, f"{self.url}/teams", None)
+        return PaginatedList(
+            github.Team.Team, self._requester, f"{self.url}/teams", None
+        )
 
     def invitations(self) -> PaginatedList[OrganizationInvitation]:
         """
@@ -1431,12 +1482,20 @@ class Organization(CompletableGithubObject):
         """
         assert is_optional(user, github.NamedUser.NamedUser), user
         assert is_optional(email, str), email
-        assert is_defined(email) != is_defined(user), "specify only one of email or user"
+        assert is_defined(email) != is_defined(user), (
+            "specify only one of email or user"
+        )
 
-        assert is_undefined(role) or role in ["admin", "direct_member", "billing_manager"], role
+        assert is_undefined(role) or role in [
+            "admin",
+            "direct_member",
+            "billing_manager",
+        ], role
         assert is_optional_list(teams, github.Team.Team), teams
 
-        parameters: dict[str, Any] = NotSet.remove_unset_items({"email": email, "role": role})
+        parameters: dict[str, Any] = NotSet.remove_unset_items(
+            {"email": email, "role": role}
+        )
 
         if is_defined(user):
             parameters["invitee_id"] = user.id
@@ -1457,7 +1516,9 @@ class Organization(CompletableGithubObject):
         :rtype: bool
         """
         assert isinstance(invitee, github.NamedUser.NamedUser), invitee
-        status, headers, data = self._requester.requestJson("DELETE", f"{self.url}/invitations/{invitee.id}")
+        status, headers, data = self._requester.requestJson(
+            "DELETE", f"{self.url}/invitations/{invitee.id}"
+        )
         return status == 204
 
     def has_in_members(self, member: NamedUser) -> bool:
@@ -1467,7 +1528,9 @@ class Organization(CompletableGithubObject):
         :rtype: bool
         """
         assert isinstance(member, github.NamedUser.NamedUser), member
-        status, headers, data = self._requester.requestJson("GET", f"{self.url}/members/{member._identity}")
+        status, headers, data = self._requester.requestJson(
+            "GET", f"{self.url}/members/{member._identity}"
+        )
         if status == 302:
             status, headers, data = self._requester.requestJson("GET", headers["location"])
         return status == 204
@@ -1491,7 +1554,9 @@ class Organization(CompletableGithubObject):
         :rtype: None
         """
         assert isinstance(member, github.NamedUser.NamedUser), member
-        headers, data = self._requester.requestJsonAndCheck("DELETE", f"{self.url}/memberships/{member._identity}")
+        headers, data = self._requester.requestJsonAndCheck(
+            "DELETE", f"{self.url}/memberships/{member._identity}"
+        )
 
     def remove_from_members(self, member: NamedUser) -> None:
         """
@@ -1500,7 +1565,9 @@ class Organization(CompletableGithubObject):
         :rtype: None
         """
         assert isinstance(member, github.NamedUser.NamedUser), member
-        headers, data = self._requester.requestJsonAndCheck("DELETE", f"{self.url}/members/{member._identity}")
+        headers, data = self._requester.requestJsonAndCheck(
+            "DELETE", f"{self.url}/members/{member._identity}"
+        )
 
     def remove_from_public_members(self, public_member: NamedUser) -> None:
         """
@@ -1544,7 +1611,9 @@ class Organization(CompletableGithubObject):
             input=post_parameters,
             headers={"Accept": Consts.mediaTypeMigrationPreview},
         )
-        return github.Migration.Migration(self._requester, headers, data, completed=True)
+        return github.Migration.Migration(
+            self._requester, headers, data, completed=True
+        )
 
     def get_migrations(self) -> PaginatedList[Migration]:
         """
@@ -1597,7 +1666,17 @@ class Organization(CompletableGithubObject):
         """
         allowed_states = ["auto_dismissed", "dismissed", "fixed", "open"]
         allowed_severities = ["low", "medium", "high", "critical"]
-        allowed_ecosystems = ["composer", "go", "maven", "npm", "nuget", "pip", "pub", "rubygems", "rust"]
+        allowed_ecosystems = [
+            "composer",
+            "go",
+            "maven",
+            "npm",
+            "nuget",
+            "pip",
+            "pub",
+            "rubygems",
+            "rust",
+        ]
         allowed_scopes = ["development", "runtime"]
         allowed_sorts = ["created", "updated"]
         allowed_directions = ["asc", "desc"]
@@ -1624,7 +1703,7 @@ class Organization(CompletableGithubObject):
             f"{self.url}/dependabot/alerts",
             url_parameters,
         )
-    
+
     def get_codescan_alerts(
         self,
         tool_name: Opt[str] = NotSet,
@@ -1634,7 +1713,7 @@ class Organization(CompletableGithubObject):
         sort: Opt[str] = NotSet,
         direction: Opt[str] = NotSet,
         state: Opt[str] = NotSet,
-        severity: Opt[str] = NotSet
+        severity: Opt[str] = NotSet,
     ) -> PaginatedList[OrganizationCodeScanAlert]:
         """
         :calls: `GET /orgs/{org}/code-scanning/alerts <https://docs.github.com/en/rest/code-scanning/code-scanning#list-code-scanning-alerts-for-an-organization>`_
@@ -1651,7 +1730,15 @@ class Organization(CompletableGithubObject):
         allowed_sorts = ["created", "updated"]
         allowed_directions = ["asc", "desc"]
         allowed_states = ["open", "closed", "dismissed", "fixed"]
-        allowed_severities = ["critical", "high", "medium", "low", "warning", "note", "error"]
+        allowed_severities = [
+            "critical",
+            "high",
+            "medium",
+            "low",
+            "warning",
+            "note",
+            "error",
+        ]
         assert is_optional(tool_name, str), tool_name
         assert is_optional(tool_guid, str), tool_guid
         assert tool_name is NotSet or tool_guid is NotSet, "You can specify the tool by using either tool_guid or tool_name, but not both."
@@ -1670,7 +1757,7 @@ class Organization(CompletableGithubObject):
                 "sort": sort,
                 "direction": direction,
                 "state": state,
-                "severity": severity
+                "severity": severity,
             }
         )
         return PaginatedList(
@@ -1679,7 +1766,7 @@ class Organization(CompletableGithubObject):
             f"{self.url}/code-scanning/alerts",
             url_parameters,
         )
-    
+
     def get_secret_scanning_alerts(
         self,
         state: Opt[str] = NotSet,
@@ -1690,7 +1777,7 @@ class Organization(CompletableGithubObject):
         validity: Opt[str] = NotSet,
         is_publicly_leaked: Opt[bool] = NotSet,
         is_multi_repo: Opt[bool] = NotSet,
-        hide_secret: Opt[bool] = NotSet
+        hide_secret: Opt[bool] = NotSet,
     ) -> PaginatedList[OrganizationSecretScanAlert]:
         """
         :calls: `GET /orgs/{org}/secret-scanning/alerts <https://docs.github.com/en/rest/secret-scanning/secret-scanning#list-secret-scanning-alerts-for-an-organization>`_
@@ -1707,7 +1794,14 @@ class Organization(CompletableGithubObject):
         """
         allowed_states = ["open", "resolved"]
         allowed_secret_types = ["user", "push_protection", "partner"]
-        allowed_resolutions = ["false_positive", "wont_fix", "revoked", "pattern_edited", "pattern_deleted", "used_in_tests"]
+        allowed_resolutions = [
+            "false_positive",
+            "wont_fix",
+            "revoked",
+            "pattern_edited",
+            "pattern_deleted",
+            "used_in_tests",
+        ]
         allowed_sorts = ["created", "updated"]
         allowed_directions = ["asc", "desc"]
         allowed_validities = ["active", "inactive", "unknown"]
@@ -1760,7 +1854,8 @@ class Organization(CompletableGithubObject):
         """
         assert isinstance(property_name, str), property_name
         headers, data = self._requester.requestJsonAndCheck(
-            "GET", f"{self.url}/properties/schema/{urllib.parse.quote(property_name)}"
+            "GET",
+            f"{self.url}/properties/schema/{urllib.parse.quote(property_name)}",
         )
         return github.OrganizationCustomProperty.OrganizationCustomProperty(
             requester=self._requester,
@@ -1779,11 +1874,15 @@ class Organization(CompletableGithubObject):
         assert all(isinstance(p, github.OrganizationCustomProperty.CustomProperty) for p in properties), properties
         patch_parameters = {"properties": [p.to_dict() for p in properties]}
         headers, data = self._requester.requestJsonAndCheck(
-            "PATCH", f"{self.url}/properties/schema", input=patch_parameters
+            "PATCH",
+            f"{self.url}/properties/schema",
+            input=patch_parameters,
         )
         return [
             github.OrganizationCustomProperty.OrganizationCustomProperty(
-                requester=self._requester, headers=headers, attributes=property
+                requester=self._requester,
+                headers=headers,
+                attributes=property,
             )
             for property in data
         ]
@@ -1801,10 +1900,14 @@ class Organization(CompletableGithubObject):
         post_parameters = property.to_dict()
         property_name = post_parameters.pop("property_name")
         headers, data = self._requester.requestJsonAndCheck(
-            "PUT", f"{self.url}/properties/schema/{property_name}", input=post_parameters
+            "PUT",
+            f"{self.url}/properties/schema/{property_name}",
+            input=post_parameters,
         )
         return github.OrganizationCustomProperty.OrganizationCustomProperty(
-            requester=self._requester, headers=headers, attributes=data
+            requester=self._requester,
+            headers=headers,
+            attributes=data,
         )
 
     def remove_custom_property(self, property_name: str) -> None:
@@ -1986,7 +2089,9 @@ class Organization(CompletableGithubObject):
         )
 
         headers, data = self._requester.requestJsonAndCheck(
-            "PATCH", f"{self.url}/code-security/configurations/{id}", input=post_parameters
+            "PATCH",
+            f"{self.url}/code-security/configurations/{id}",
+            input=post_parameters,
         )
         return github.CodeSecurityConfig.CodeSecurityConfig(self._requester, headers, data)
 
@@ -1997,7 +2102,7 @@ class Organization(CompletableGithubObject):
         :rtype: None`
         """
         assert isinstance(id, int), id
-        headers, data = self._requester.requestJsonAndCheck("DELETE", f"{self.url}/code-security/configurations/{id}")
+        self._requester.requestJsonAndCheck("DELETE", f"{self.url}/code-security/configurations/{id}")
 
     def get_code_security_config(self, id: int) -> CodeSecurityConfig:
         """
@@ -2189,9 +2294,10 @@ class Organization(CompletableGithubObject):
                 attributes["advanced_security_enabled_for_new_repositories"]
             )
         if "archived_at" in attributes:  # pragma no branch
-            assert attributes["archived_at"] is None or isinstance(attributes["archived_at"], str), attributes[
-                "archived_at"
-            ]
+            assert (
+                attributes["archived_at"] is None
+                or isinstance(attributes["archived_at"], str)
+            ), attributes["archived_at"]
             self._archived_at = self._makeDatetimeAttribute(attributes["archived_at"])
         if "avatar_url" in attributes:  # pragma no branch
             self._avatar_url = self._makeStringAttribute(attributes["avatar_url"])
@@ -2252,9 +2358,13 @@ class Organization(CompletableGithubObject):
         if "gravatar_id" in attributes:  # pragma no branch
             self._gravatar_id = self._makeStringAttribute(attributes["gravatar_id"])
         if "has_organization_projects" in attributes:  # pragma no branch
-            self._has_organization_projects = self._makeBoolAttribute(attributes["has_organization_projects"])
+            self._has_organization_projects = self._makeBoolAttribute(
+                attributes["has_organization_projects"]
+            )
         if "has_repository_projects" in attributes:  # pragma no branch
-            self._has_repository_projects = self._makeBoolAttribute(attributes["has_repository_projects"])
+            self._has_repository_projects = self._makeBoolAttribute(
+                attributes["has_repository_projects"]
+            )
         if "hooks_url" in attributes:  # pragma no branch
             self._hooks_url = self._makeStringAttribute(attributes["hooks_url"])
         if "html_url" in attributes:  # pragma no branch
@@ -2282,7 +2392,9 @@ class Organization(CompletableGithubObject):
                 attributes["members_can_create_internal_repositories"]
             )
         if "members_can_create_pages" in attributes:  # pragma no branch
-            self._members_can_create_pages = self._makeBoolAttribute(attributes["members_can_create_pages"])
+            self._members_can_create_pages = self._makeBoolAttribute(
+                attributes["members_can_create_pages"]
+            )
         if "members_can_create_private_pages" in attributes:  # pragma no branch
             self._members_can_create_private_pages = self._makeBoolAttribute(
                 attributes["members_can_create_private_pages"]
@@ -2304,9 +2416,13 @@ class Organization(CompletableGithubObject):
                 attributes["members_can_create_repositories"]
             )
         if "members_can_create_teams" in attributes:  # pragma no branch
-            self._members_can_create_teams = self._makeBoolAttribute(attributes["members_can_create_teams"])
+            self._members_can_create_teams = self._makeBoolAttribute(
+            attributes["members_can_create_teams"]
+        )
         if "members_can_delete_issues" in attributes:  # pragma no branch
-            self._members_can_delete_issues = self._makeBoolAttribute(attributes["members_can_delete_issues"])
+            self._members_can_delete_issues = self._makeBoolAttribute(
+                attributes["members_can_delete_issues"]
+            )
         if "members_can_delete_repositories" in attributes:  # pragma no branch
             self._members_can_delete_repositories = self._makeBoolAttribute(
                 attributes["members_can_delete_repositories"]
@@ -2330,9 +2446,13 @@ class Organization(CompletableGithubObject):
         if "node_id" in attributes:  # pragma no branch
             self._node_id = self._makeStringAttribute(attributes["node_id"])
         if "organizations_url" in attributes:  # pragma no branch
-            self._organizations_url = self._makeStringAttribute(attributes["organizations_url"])
+            self._organizations_url = self._makeStringAttribute(
+                attributes["organizations_url"]
+            )
         if "owned_private_repos" in attributes:  # pragma no branch
-            self._owned_private_repos = self._makeIntAttribute(attributes["owned_private_repos"])
+            self._owned_private_repos = self._makeIntAttribute(
+                attributes["owned_private_repos"]
+            )
         if "plan" in attributes:  # pragma no branch
             self._plan = self._makeClassAttribute(github.Plan.Plan, attributes["plan"])
         if "private_gists" in attributes:  # pragma no branch
@@ -2340,13 +2460,19 @@ class Organization(CompletableGithubObject):
         if "public_gists" in attributes:  # pragma no branch
             self._public_gists = self._makeIntAttribute(attributes["public_gists"])
         if "public_members_url" in attributes:  # pragma no branch
-            self._public_members_url = self._makeStringAttribute(attributes["public_members_url"])
+            self._public_members_url = self._makeStringAttribute(
+                attributes["public_members_url"]
+            )
         if "public_repos" in attributes:  # pragma no branch
             self._public_repos = self._makeIntAttribute(attributes["public_repos"])
         if "readers_can_create_discussions" in attributes:  # pragma no branch
-            self._readers_can_create_discussions = self._makeBoolAttribute(attributes["readers_can_create_discussions"])
+            self._readers_can_create_discussions = self._makeBoolAttribute(
+                attributes["readers_can_create_discussions"]
+            )
         if "received_events_url" in attributes:  # pragma no branch
-            self._received_events_url = self._makeStringAttribute(attributes["received_events_url"])
+            self._received_events_url = self._makeStringAttribute(
+                attributes["received_events_url"]
+            )
         if "repos_url" in attributes:  # pragma no branch
             self._repos_url = self._makeStringAttribute(attributes["repos_url"])
         if "secret_scanning_enabled_for_new_repositories" in attributes:  # pragma no branch
@@ -2354,16 +2480,24 @@ class Organization(CompletableGithubObject):
                 attributes["secret_scanning_enabled_for_new_repositories"]
             )
         if "secret_scanning_push_protection_custom_link" in attributes:  # pragma no branch
-            self._secret_scanning_push_protection_custom_link = self._makeStringAttribute(
-                attributes["secret_scanning_push_protection_custom_link"]
+            self._secret_scanning_push_protection_custom_link = (
+                self._makeStringAttribute(
+                    attributes["secret_scanning_push_protection_custom_link"]
+                )
             )
         if "secret_scanning_push_protection_custom_link_enabled" in attributes:  # pragma no branch
-            self._secret_scanning_push_protection_custom_link_enabled = self._makeBoolAttribute(
-                attributes["secret_scanning_push_protection_custom_link_enabled"]
+            self._secret_scanning_push_protection_custom_link_enabled = (
+                self._makeBoolAttribute(
+                    attributes["secret_scanning_push_protection_custom_link_enabled"]
+                )
             )
         if "secret_scanning_push_protection_enabled_for_new_repositories" in attributes:  # pragma no branch
-            self._secret_scanning_push_protection_enabled_for_new_repositories = self._makeBoolAttribute(
-                attributes["secret_scanning_push_protection_enabled_for_new_repositories"]
+            self._secret_scanning_push_protection_enabled_for_new_repositories = (
+                self._makeBoolAttribute(
+                    attributes[
+                        "secret_scanning_push_protection_enabled_for_new_repositories"
+                    ]
+                )
             )
         if "site_admin" in attributes:  # pragma no branch
             self._site_admin = self._makeBoolAttribute(attributes["site_admin"])
@@ -2372,13 +2506,21 @@ class Organization(CompletableGithubObject):
         if "starred_url" in attributes:  # pragma no branch
             self._starred_url = self._makeStringAttribute(attributes["starred_url"])
         if "subscriptions_url" in attributes:  # pragma no branch
-            self._subscriptions_url = self._makeStringAttribute(attributes["subscriptions_url"])
+            self._subscriptions_url = self._makeStringAttribute(
+                attributes["subscriptions_url"]
+            )
         if "total_private_repos" in attributes:  # pragma no branch
-            self._total_private_repos = self._makeIntAttribute(attributes["total_private_repos"])
+            self._total_private_repos = self._makeIntAttribute(
+                attributes["total_private_repos"]
+            )
         if "twitter_username" in attributes:  # pragma no branch
-            self._twitter_username = self._makeStringAttribute(attributes["twitter_username"])
+            self._twitter_username = self._makeStringAttribute(
+                attributes["twitter_username"]
+            )
         if "two_factor_requirement_enabled" in attributes:  # pragma no branch
-            self._two_factor_requirement_enabled = self._makeBoolAttribute(attributes["two_factor_requirement_enabled"])
+            self._two_factor_requirement_enabled = self._makeBoolAttribute(
+                attributes["two_factor_requirement_enabled"]
+            )
         if "type" in attributes:  # pragma no branch
             self._type = self._makeStringAttribute(attributes["type"])
         if "updated_at" in attributes:  # pragma no branch
@@ -2388,4 +2530,6 @@ class Organization(CompletableGithubObject):
         if "user_view_type" in attributes:  # pragma no branch
             self._user_view_type = self._makeStringAttribute(attributes["user_view_type"])
         if "web_commit_signoff_required" in attributes:  # pragma no branch
-            self._web_commit_signoff_required = self._makeBoolAttribute(attributes["web_commit_signoff_required"])
+            self._web_commit_signoff_required = self._makeBoolAttribute(
+                attributes["web_commit_signoff_required"]
+            )

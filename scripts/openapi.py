@@ -826,6 +826,7 @@ class ApplySchemaTransformer(ApplySchemaBaseTransformer):
                     if isinstance(import_node, cst.ImportFrom)
                     else import_node.names[0].name.attr.value
                 )
+                offset = 0
                 while import_classes and import_classes[0].module < imported_module:
                     import_module = import_classes.pop(0)
                     import_stmt = cst.SimpleStatementLine(
@@ -837,7 +838,8 @@ class ApplySchemaTransformer(ApplySchemaBaseTransformer):
                     )
 
                     stmts = node.body
-                    node = node.with_changes(body=tuple(stmts[:i]) + (import_stmt,) + tuple(stmts[i:]))
+                    node = node.with_changes(body=tuple(stmts[:i + offset]) + (import_stmt,) + tuple(stmts[i + offset:]))
+                    offset += 1
                 if import_classes and import_classes[0].module == imported_module:
                     import_classes.pop(0)
             i = i + 1
@@ -847,13 +849,15 @@ class ApplySchemaTransformer(ApplySchemaBaseTransformer):
             node = self.add_datetime_import(node, i)
             i = i + 1
 
+        offset = 0
         while import_classes:
             import_module = import_classes.pop(0)
             import_stmt = cst.SimpleStatementLine(
                 [cst.Import([cst.ImportAlias(self.create_attribute([import_module.package, import_module.module]))])]
             )
             stmts = node.body
-            node = node.with_changes(body=tuple(stmts[:i]) + (import_stmt,) + tuple(stmts[i:]))
+            node = node.with_changes(body=tuple(stmts[:i + offset]) + (import_stmt,) + tuple(stmts[i + offset:]))
+            offset += 1
 
         # insert typing classes if needed
         if isinstance(node.body[-2], cst.If):
@@ -861,6 +865,7 @@ class ApplySchemaTransformer(ApplySchemaBaseTransformer):
             i = 0
             while i < len(if_node.body.body) and isinstance(if_node.body.body[i].body[0], (cst.Import, cst.ImportFrom)):
                 imported_module = if_node.body.body[i].body[0].module.attr.value
+                offset = 0
                 while typing_classes and typing_classes[0].module < imported_module:
                     typing_class = typing_classes.pop(0)
                     import_stmt = cst.SimpleStatementLine(
@@ -874,12 +879,14 @@ class ApplySchemaTransformer(ApplySchemaBaseTransformer):
 
                     stmts = if_node.body.body
                     if_node = if_node.with_changes(
-                        body=if_node.body.with_changes(body=tuple(stmts[:i]) + (import_stmt,) + tuple(stmts[i:]))
+                        body=if_node.body.with_changes(body=tuple(stmts[:i + offset]) + (import_stmt,) + tuple(stmts[i + offset:]))
                     )
+                    offset += 1
                 if typing_classes and typing_classes[0].module == imported_module:
                     typing_classes.pop(0)
                 i = i + 1
 
+            offset = 0
             while typing_classes:
                 typing_class = typing_classes.pop(0)
                 import_stmt = cst.SimpleStatementLine(
@@ -893,8 +900,9 @@ class ApplySchemaTransformer(ApplySchemaBaseTransformer):
 
                 stmts = if_node.body.body
                 if_node = if_node.with_changes(
-                    body=if_node.body.with_changes(body=tuple(stmts[:i]) + (import_stmt,) + tuple(stmts[i:]))
+                    body=if_node.body.with_changes(body=tuple(stmts[:i + offset]) + (import_stmt,) + tuple(stmts[i + offset:]))
                 )
+                offset += 1
 
             node = node.with_changes(body=tuple(node.body[:-2]) + (if_node, node.body[-1]))
 
@@ -910,16 +918,21 @@ class ApplySchemaTransformer(ApplySchemaBaseTransformer):
 
         nodes = []
         if updated_node.name.value == "_useAttributes":
+            inserted_property = False
             while self.current_property:
                 prop = self.properties.pop(0)
                 node = self.create_property_function(prop.name, prop.data_type, prop.deprecated)
                 nodes.append(cst.EmptyLine(indent=False))
                 nodes.append(node)
+                inserted_property = True
+            if inserted_property:
+                nodes.append(cst.EmptyLine(indent=False))
             nodes.append(self.update_use_attrs(updated_node))
             return cst.FlattenSentinel(nodes=nodes)
 
         updated_node_is_github_object_property = self.is_github_object_property(updated_node)
 
+        inserted_property = False
         while self.current_property and (
             updated_node_is_github_object_property
             and self.current_property.name < updated_node.name.value
@@ -929,6 +942,10 @@ class ApplySchemaTransformer(ApplySchemaBaseTransformer):
             node = self.create_property_function(prop.name, prop.data_type, prop.deprecated)
             nodes.append(cst.EmptyLine(indent=False))
             nodes.append(node)
+            inserted_property = True
+
+        if inserted_property:
+            nodes.append(cst.EmptyLine(indent=False))
 
         if updated_node_is_github_object_property:
             if (
@@ -1066,7 +1083,17 @@ class ApplySchemaTransformer(ApplySchemaBaseTransformer):
             args = [cst.Arg(cls.create_type(prop.data_type)), cst.Arg(attr)]
         if func_name is None:
             raise ValueError(f"Unsupported data type {prop.data_type}")
-        return cst.Call(func=cls.create_attribute(["self", func_name]), args=args)
+        args[0] = args[0].with_changes(
+            comma=cst.Comma(whitespace_after=cst.SimpleWhitespace("\n                "))
+        )
+        args[1] = args[1].with_changes(
+            comma=cst.Comma(whitespace_after=cst.SimpleWhitespace("\n            "))
+        )
+        return cst.Call(
+            func=cls.create_attribute(["self", func_name]),
+            args=args,
+            lpar=cst.LeftParen(whitespace_after=cst.SimpleWhitespace("\n                ")),
+        )
 
     @classmethod
     def create_use_attr(cls, prop: Property) -> cst.BaseStatement:
@@ -1613,7 +1640,9 @@ class CreateClassMethodTransformer(CstTransformerBase):
             docstrings.append("")
             docstrings.append(self.api_descr)
         docstrings.append('"""')
-        docstring = "\n        ".join(docstrings)
+        docstring = docstrings[0] + "".join(
+            f"\n        {line}" if line else "\n" for line in docstrings[1:]
+        )
         stmts.append(cst.SimpleStatementLine([cst.Expr(cst.SimpleString(docstring))]))
 
         assertion_stmts = [
@@ -2705,7 +2734,7 @@ class OpenApi:
             f"\n"
             f"from __future__ import annotations\n"
             f"\n"
-            f"from typing import Any, TYPE_CHECKING\n"
+            f"from typing import TYPE_CHECKING, Any\n"
             f"\n"
             f"from {parent_class.package}.{parent_class.module} import {parent_class.name}\n"
             f"from github.GithubObject import Attribute, NotSet\n"
