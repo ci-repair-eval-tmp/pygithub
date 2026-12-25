@@ -7,7 +7,10 @@ runs:
   steps:
     - uses: actions/setup-python@v4
       with:
-        python-version: "3.x"
+        # Pin to a Python version supported by all pre-commit hook dependencies.
+        # Python 3.14 breaks the build of `untokenize` (a dependency of the
+        # docformatter hook), so avoid `3.x`.
+        python-version: "3.12"
     # FIXME: pin pre-commit<4 pending PyCQA/docformatter#287
     - name: install pre-commit
       run: python -m pip install 'pre-commit<4'
