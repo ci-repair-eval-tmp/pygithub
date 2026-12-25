@@ -7,7 +7,9 @@ runs:
   steps:
     - uses: actions/setup-python@v4
       with:
-        python-version: "3.x"
+        # Pin to a supported version: 3.14 removes the deprecated ast.Str
+        # aliases that docformatter's untokenize dependency still relies on.
+        python-version: "3.12"
     # FIXME: pin pre-commit<4 pending PyCQA/docformatter#287
     - name: install pre-commit
       run: python -m pip install 'pre-commit<4'
