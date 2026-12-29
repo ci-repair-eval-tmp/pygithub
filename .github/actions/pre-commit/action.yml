@@ -5,9 +5,13 @@ description: 'A GitHub Action that runs pre-commit'
 runs:
   using: 'composite'
   steps:
+    # Pin the interpreter instead of following "3.x": the pinned docformatter hook
+    # installs untokenize-0.1.1, whose setup.py reads the deprecated ast.Constant.s
+    # alias that recent CPython releases no longer provide, so a floating "3.x"
+    # (3.14.7 on the ubuntu-24.04 runner image) breaks hook-environment creation.
     - uses: actions/setup-python@v4
       with:
-        python-version: "3.x"
+        python-version: "3.11"
     # FIXME: pin pre-commit<4 pending PyCQA/docformatter#287
     - name: install pre-commit
       run: python -m pip install 'pre-commit<4'
