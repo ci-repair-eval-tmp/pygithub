@@ -1,3 +1,4 @@
-mypy >=1.0.0
+# Keep mypy on a release that still supports the project's Python 3.9 minimum
+mypy >=1.0.0,<1.18
 types-jwt
 types-requests
